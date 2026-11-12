@@ -29,4 +29,8 @@ typedef struct {
 void board_init(Board *board);
 void board_print(const Board *board, FILE *stream);
 
+/* Call after_field after writing each square, from a8 through h1. */
+void board_print_stepwise(const Board *board, FILE *stream,
+                         void (*after_field)(void *), void *context);
+
 #endif

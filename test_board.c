@@ -1,5 +1,6 @@
 #include "board.h"
 
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -12,6 +13,25 @@
             return EXIT_FAILURE;                                              \
         }                                                                     \
     } while (0)
+
+typedef struct {
+    FILE *stream;
+    size_t count;
+    long position;
+    bool progressive;
+} FieldProgress;
+
+static void record_field(void *context)
+{
+    FieldProgress *progress = context;
+    long position = ftell(progress->stream);
+
+    if (position <= progress->position) {
+        progress->progressive = false;
+    }
+    progress->position = position;
+    ++progress->count;
+}
 
 int main(void)
 {
@@ -37,6 +57,9 @@ int main(void)
         "    a   b   c   d   e   f   g   h\n";
     Board board;
     FILE *output;
+    FILE *baseline;
+    int actual_character;
+    int expected_character;
     char actual[sizeof expected];
     size_t length;
 
@@ -47,6 +70,23 @@ int main(void)
         }
     }
 
+    /* Check the empty-board fixture independently of the lesson presentation. */
+    output = tmpfile();
+    CHECK(output != NULL);
+    baseline = fopen("expected_board.txt", "r");
+    CHECK(baseline != NULL);
+    board_print(&board, output);
+    CHECK(fseek(output, 0, SEEK_SET) == 0);
+    do {
+        actual_character = fgetc(output);
+        expected_character = fgetc(baseline);
+        CHECK(actual_character == expected_character);
+    } while (expected_character != EOF);
+    CHECK(!ferror(output));
+    CHECK(!ferror(baseline));
+    CHECK(fclose(output) == 0);
+    CHECK(fclose(baseline) == 0);
+
     board.squares[0][0] = PIECE_WHITE_ROOK;
     board.squares[0][7] = PIECE_WHITE_KING;
     board.squares[7][0] = PIECE_BLACK_KING;
@@ -54,7 +94,10 @@ int main(void)
 
     output = tmpfile();
     CHECK(output != NULL);
-    board_print(&board, output);
+    FieldProgress progress = {output, 0, 0, true};
+    board_print_stepwise(&board, output, record_field, &progress);
+    CHECK(progress.count == BOARD_SIZE * BOARD_SIZE);
+    CHECK(progress.progressive);
     CHECK(fseek(output, 0, SEEK_SET) == 0);
     length = fread(actual, 1, sizeof actual - 1, output);
     actual[length] = '\0';

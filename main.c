@@ -1,10 +1,12 @@
-#include "board.h"
+#include "lesson.h"
+
+#include <stdlib.h>
 
 int main(void)
 {
     Board board;
 
     board_init(&board);
-    board_print(&board, stdout);
-    return 0;
+    lesson_print(&board, stdout);
+    return fflush(stdout) == EOF || ferror(stdout) ? EXIT_FAILURE : EXIT_SUCCESS;
 }

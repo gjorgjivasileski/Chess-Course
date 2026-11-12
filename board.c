@@ -11,6 +11,12 @@ void board_init(Board *board)
 
 void board_print(const Board *board, FILE *stream)
 {
+    board_print_stepwise(board, stream, NULL, NULL);
+}
+
+void board_print_stepwise(const Board *board, FILE *stream,
+                         void (*after_field)(void *), void *context)
+{
     static const char labels[] = "    a   b   c   d   e   f   g   h\n";
     static const char border[] = "  +---+---+---+---+---+---+---+---+\n";
 
@@ -24,6 +30,9 @@ void board_print(const Board *board, FILE *stream)
                 ? ((rank + file) % 2 == 0 ? '#' : ' ')
                 : (char)piece;
             fprintf(stream, " %c |", symbol);
+            if (after_field != NULL) {
+                after_field(context);
+            }
         }
         fprintf(stream, " %d\n", rank + 1);
     }
